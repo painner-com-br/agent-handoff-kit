@@ -4,6 +4,23 @@
 
 Retome uma tarefa em outra sessão de IA usando arquivos Markdown versionados junto ao código. Uma pessoa ou agente registra o que mudou, o que foi validado e o que vem a seguir. A próxima sessão lê esses registros na cópia Git do projeto.
 
+## Que problema o kit resolve?
+
+Imagine que você combina como um relatório de estoque deve funcionar em um chat e abre outro para implementar. O próximo agente consegue ver o CSV, mas as decisões ficaram no primeiro chat: exibir as linhas em ordem alfabética, manter o CSV original intacto e conferir a saída exata. Você precisa explicar a tarefa de novo, e um detalhe esquecido pode fazer o agente reordenar o arquivo de origem.
+
+No [piloto do Tiny Inventory](examples/tiny-inventory/README.md), o Claude Code salvou essas decisões e a tarefa pendente em um handoff dentro de `.ai/`. O handoff entrou em um commit Git. Em outro clone, um agente Codex novo leu o registro, implementou a exibição e verificou que o CSV original continuava idêntico, byte a byte.
+
+```mermaid
+flowchart TD
+    A["Claude Code registra a tarefa e as verificações"]
+    B[".ai/ guarda o handoff e o próximo passo"]
+    C["Git leva os registros para outra cópia"]
+    D["Codex retoma e confirma que o CSV ficou intacto"]
+    A --> B --> C --> D
+```
+
+Na prática, o próximo agente começa com três respostas: **o que está pendente, o que já foi verificado e qual é o próximo passo**. Peça ao agente para confirmar essas respostas antes de começar.
+
 ## Requisitos
 
 - Git 2.28 ou superior para os comandos deste guia.

@@ -4,6 +4,23 @@
 
 Pick up a task in a new AI coding session using Markdown files versioned alongside the code. One person or agent records what changed, what was verified, and what comes next. The next session reads those records from the Git checkout.
 
+## What problem does it solve?
+
+Imagine you agree on an inventory report in one chat and open a new chat to implement it. The next agent can see the CSV, but the decisions are still in the first chat: display the rows alphabetically, keep the source CSV unchanged and check the exact output. You have to explain the task again, and a missing detail can lead the new agent to reorder the source file.
+
+In the [Tiny Inventory pilot](examples/tiny-inventory/README.md), Claude Code saved those decisions and the pending task in a handoff under `.ai/`. The handoff went into a Git commit. In a separate clone, a fresh Codex agent read the record, implemented the display and verified that the source CSV stayed byte-for-byte identical.
+
+```mermaid
+flowchart TD
+    A["Claude Code records the task and checks"]
+    B[".ai/ stores the handoff and next action"]
+    C["Git carries the records to a new checkout"]
+    D["Codex resumes and verifies the unchanged CSV"]
+    A --> B --> C --> D
+```
+
+In practice, the next agent starts with three answers: **what is pending, what was verified, and what it should do next**. Ask it to confirm those answers before it begins.
+
 ## Requirements
 
 - Git 2.28 or newer for the walkthrough commands.
