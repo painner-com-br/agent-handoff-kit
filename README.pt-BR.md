@@ -10,16 +10,28 @@ Imagine que você combina como um relatório de estoque deve funcionar em um cha
 
 No [piloto do Tiny Inventory](examples/tiny-inventory/README.md), o Claude Code salvou essas decisões e a tarefa pendente em um handoff dentro de `.ai/`. O handoff entrou em um commit Git. Em outro clone, um agente Codex novo leu o registro, implementou a exibição e verificou que o CSV original continuava idêntico, byte a byte.
 
+A linha do tempo abaixo ilustra uma sessão de manhã. Os horários são exemplos, e a pessoa responsável digita os comandos no chat.
+
 ```mermaid
-flowchart TD
-    A["Claude Code registra a tarefa e as verificações"]
-    B[".ai/ guarda o handoff e o próximo passo"]
-    C["Git leva os registros para outra cópia"]
-    D["Codex retoma e confirma que o CSV ficou intacto"]
-    A --> B --> C --> D
+sequenceDiagram
+    participant M as Pessoa responsável
+    participant A as Claude Code
+    participant R as .ai/ e Git
+    participant B as Codex
+
+    M->>A: 09:00 · Abra com /startsession
+    A-->>M: Informa o estado do Git e a tarefa pendente
+    M->>A: 09:05 · Defina o relatório de estoque
+    A-->>M: Exibir em ordem alfabética e preservar o CSV
+    M->>A: 09:20 · Encerre com /endsession
+    A->>R: Salva sessão, handoff e próximo passo em .ai/
+    M->>R: 09:22 · Revise os registros e execute git commit
+    M->>B: 09:30 · Retome no segundo clone
+    B->>R: Lê o handoff versionado
+    B-->>M: 09:45 · Confirma a saída e o hash do CSV
 ```
 
-Na prática, o próximo agente começa com três respostas: **o que está pendente, o que já foi verificado e qual é o próximo passo**. Peça ao agente para confirmar essas respostas antes de começar.
+No novo chat, peça ao agente para confirmar **o que está pendente, o que já foi verificado e qual é o próximo passo**. Se fizer outra pausa no Codex, use `$endsession` para registrar o novo resultado.
 
 ## Requisitos
 

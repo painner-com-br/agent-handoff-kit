@@ -10,16 +10,28 @@ Imagine you agree on an inventory report in one chat and open a new chat to impl
 
 In the [Tiny Inventory pilot](examples/tiny-inventory/README.md), Claude Code saved those decisions and the pending task in a handoff under `.ai/`. The handoff went into a Git commit. In a separate clone, a fresh Codex agent read the record, implemented the display and verified that the source CSV stayed byte-for-byte identical.
 
+The timeline below illustrates a morning session. Times are examples, and the chat commands are entered by the person running the session.
+
 ```mermaid
-flowchart TD
-    A["Claude Code records the task and checks"]
-    B[".ai/ stores the handoff and next action"]
-    C["Git carries the records to a new checkout"]
-    D["Codex resumes and verifies the unchanged CSV"]
-    A --> B --> C --> D
+sequenceDiagram
+    participant M as Maintainer
+    participant A as Claude Code
+    participant R as .ai/ and Git
+    participant B as Codex
+
+    M->>A: 09:00 · Open with /startsession
+    A-->>M: Report Git status and the pending task
+    M->>A: 09:05 · Define the inventory report
+    A-->>M: Display alphabetically and preserve the CSV
+    M->>A: 09:20 · Close with /endsession
+    A->>R: Save session, handoff and next action in .ai/
+    M->>R: 09:22 · Review the notes and run git commit
+    M->>B: 09:30 · Resume in the second clone
+    B->>R: Read the committed handoff
+    B-->>M: 09:45 · Verify output and unchanged CSV hash
 ```
 
-In practice, the next agent starts with three answers: **what is pending, what was verified, and what it should do next**. Ask it to confirm those answers before it begins.
+In the new chat, ask the agent to confirm **what is pending, what was verified, and what comes next**. If you pause again in Codex, use `$endsession` to record the new result.
 
 ## Requirements
 
