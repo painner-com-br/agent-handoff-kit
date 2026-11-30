@@ -1,40 +1,125 @@
 # Agent Handoff Kit
 
-[English](README.md)
+[Read in English](README.md)
 
-Retome uma tarefa em um novo chat de IA usando registros versionados junto ao código. O kit reúne uma estrutura Markdown, scripts de sessão e instruções para Codex e Claude Code.
+Retome uma tarefa em outra sessão de IA usando arquivos Markdown versionados junto ao código. Uma pessoa ou agente registra o que mudou, o que foi validado e o que vem a seguir. A próxima sessão lê esses registros na cópia Git do projeto.
 
-## Instalação
+## Requisitos
 
-Na raiz do kit, com Git e PowerShell disponíveis, aponte para um repositório Git local:
+- Git 2.28 ou superior para os comandos deste guia.
+- Windows PowerShell 5.1 ou PowerShell 7. No macOS ou Linux, use `pwsh`.
+- Um projeto Git local para instalar o kit. Para aprender o fluxo primeiro, use o exemplo fictício abaixo.
+- Codex ou Claude Code se quiser usar os comandos opcionais de agente. Os scripts PowerShell funcionam de forma independente.
+
+## 1. Experimente com o projeto fictício
+
+No PowerShell, abra a pasta onde quer guardar o kit e execute:
 
 ```powershell
-$project = Resolve-Path '../meu-projeto'
-./scripts/bootstrap-ai-project.ps1 -ProjectPath $project -ProjectName 'Meu Projeto'
-./scripts/install-endsession.ps1 -ProjectPath $project
-./automations/validate-context.ps1 -ProjectPath $project
+git clone https://github.com/painner-com-br/agent-handoff-kit.git
+Set-Location agent-handoff-kit
+$kit = (Get-Location).Path
+
+$demo = Join-Path ([IO.Path]::GetTempPath()) ("tiny-inventory-" + [guid]::NewGuid().ToString('N'))
+Copy-Item -LiteralPath (Join-Path $kit 'examples/tiny-inventory') -Destination $demo -Recurse
+git -C $demo init --initial-branch=main
+& (Join-Path $kit 'scripts/install-endsession.ps1') -ProjectPath $demo
+& (Join-Path $kit 'automations/validate-context.ps1') -ProjectPath $demo
+& (Join-Path $kit 'automations/show-context.ps1') -ProjectPath $demo
 ```
 
-Preencha os campos pendentes com fatos do projeto. Se já existir `.ai/`, consulte o [guia de instalação e atualização](scripts/README.md) antes de executar. Se já existirem `AGENTS.md` ou `CLAUDE.md`, revise seus apontamentos para o contexto compartilhado.
+O exemplo já vem com `.ai/`, um CSV fora de ordem e uma tarefa pendente. O último comando mostra o estado do Git e o contexto para retomada. Antes do primeiro commit, a mensagem `HEAD: unavailable` é esperada. Abra a cópia em `$demo` e siga o [handoff do exemplo](examples/tiny-inventory/.ai/handoffs/initial-inventory.md). A tarefa é exibir **Binder (7), Eraser (2), Notebook (4)** nessa ordem, preservando o CSV original.
 
-## Primeiro handoff
+## 2. Instale no seu projeto
 
-1. Confira as pendências localmente com `./automations/show-context.ps1 -ProjectPath $project`. Ele mostra o estado do Git e quatro arquivos de contexto sem chamar um modelo. Para um resumo assistido no Claude Code, use `/startsession`. No Codex, peça ao agente para ler as instruções do projeto e partir de `.ai/NEXT_SESSION.md`.
-2. Ao pausar a tarefa, use `$endsession` no Codex ou `/endsession` no Claude Code e peça um handoff se outro agente for continuar. Revise o registro.
-3. Faça commit se precisar levar o contexto para outra cópia do projeto. Em um chat novo, peça ao segundo agente para ler o handoff, conferir o commit de referência e identificar o próximo passo.
+Mantenha `$kit` com o caminho absoluto da sua cópia do kit. Substitua o caminho e o nome abaixo pelos dados do seu projeto. Execute no PowerShell:
 
-Os comandos são acionados explicitamente. Commit e push são ações separadas. Agentes com acesso aos arquivos podem seguir o protocolo manualmente.
+```powershell
+$project = (Resolve-Path -LiteralPath '../meu-projeto').Path
+& (Join-Path $kit 'scripts/bootstrap-ai-project.ps1') -ProjectPath $project -ProjectName 'Meu Projeto'
+& (Join-Path $kit 'scripts/install-endsession.ps1') -ProjectPath $project
+& (Join-Path $kit 'automations/validate-context.ps1') -ProjectPath $project
+& (Join-Path $kit 'scripts/install-endsession.ps1') -ProjectPath $project -Check
+```
 
-O `/startsession` orienta o Claude Code a diagnosticar e parar. As instruções em Markdown orientam o comportamento. O acesso aos arquivos depende das permissões do cliente. Use o diagnóstico local quando quiser inspecionar o contexto sem enviá-lo a um modelo.
+1. **Inicialize** a estrutura compartilhada em `.ai/` e as instruções de agente que estiverem ausentes na raiz. Preencha os campos iniciais com fatos do projeto.
+2. **Instale os adaptadores** se usar Codex ou Claude Code. O instalador preserva variantes existentes. `-Check` indica cópias ausentes ou divergentes sem gravar arquivos.
+3. **Valide** a presença dos arquivos e diretórios obrigatórios e confirme que os arquivos têm conteúdo. Revise os registros separadamente para conferir se estão corretos.
+4. **Revise as instruções existentes** em `AGENTS.md` e `CLAUDE.md`, se houver. Aponte esses arquivos para o contexto compartilhado em `.ai/INDEX.md`.
 
-Veja o [exemplo fictício](examples/tiny-inventory/README.md) e o [protocolo](automations/ENDSESSION.md). Para testar o kit em um Git temporário, rode `./tests/context-smoke.ps1`.
+Se o projeto já tem `.ai/`, confira o conteúdo e leia o [guia de instalação e atualização](scripts/README.md). `-BackupExisting` guarda uma cópia local e preenche arquivos ausentes. Use `-Force` no instalador de adaptadores só depois de revisar as variantes que serão substituídas.
 
-## Compatibilidade verificada
+## 3. Abra, registre e transfira uma tarefa
 
-- **Suíte de scripts:** Windows PowerShell 5.1, PowerShell 7 no Windows e PowerShell 7 no Ubuntu. O teste no Ubuntu também verifica que o diagnóstico local ignora links simbólicos.
-- **Piloto de handoff:** Claude Code 2.1.132 → um agente Codex novo em outro clone do repositório fictício. O agente recuperou a tarefa pelo Git, concluiu a implementação e preservou o CSV original.
+Para praticar com o exemplo, execute `$project = $demo`.
 
-A suíte valida os scripts e os templates. O piloto valida o handoff nos clientes usados naquele teste. Veja os [critérios de lançamento](docs/release-checklist.md).
+1. **Leia o estado atual.** No PowerShell, rode `& (Join-Path $kit 'automations/show-context.ps1') -ProjectPath $project`. O comando mostra o estado Git e quatro arquivos Markdown localmente. No Claude Code, você também pode enviar `/startsession` na raiz do projeto para obter um diagnóstico assistido. Envie uma mensagem separada quando quiser iniciar a tarefa. No Codex, abra a raiz do projeto e peça ao agente que leia `AGENTS.md`, `.ai/INDEX.md` e `.ai/NEXT_SESSION.md` antes de retomar.
+2. **Registre o que aconteceu.** Anote o resultado, arquivos alterados, validações, decisões e pendências em uma sessão. Atualize o estado compartilhado e as tarefas quando houver mudanças. Use o modelo de handoff quando outra pessoa ou agente for continuar.
+3. **Encerre a sessão.** No chat, use `$endsession` no Codex ou `/endsession` no Claude Code após instalar os adaptadores. Peça um handoff se o próximo agente precisar dos detalhes. Revise o Markdown gerado e o diff do Git.
+4. **Transfira pelo Git.** Faça commit dos arquivos revisados e destinados ao compartilhamento. Faça push se a próxima cópia precisar do remoto. Em outro chat, aberto na raiz da cópia de destino, peça ao agente para ler o handoff, conferir o commit de referência e explicar o próximo passo antes de continuar.
+
+Para uma **sessão manual**, execute os comandos abaixo no PowerShell. Use este fluxo no lugar de pedir a um agente que crie outra sessão para a mesma tarefa:
+
+```powershell
+$session = & (Join-Path $kit 'automations/start-session.ps1') -ProjectPath $project -Agent 'manual' -Topic 'Exibição do inventário'
+$session
+```
+
+Edite o Markdown retornado com objetivo, trabalho, validações e próximo passo. Depois, encerre esse mesmo registro:
+
+```powershell
+& (Join-Path $kit 'automations/end-session.ps1') -ProjectPath $project -SessionFile $session
+git -C $project status --short
+```
+
+O script de início retorna o caminho de um novo registro. O de encerramento acrescenta, uma única vez, o horário e o HEAD atual do Git. No fluxo manual, você preenche os registros com o [modelo de sessão](templates/session/SESSION_TEMPLATE.md) e o [modelo de handoff](templates/handoff/HANDOFF_TEMPLATE.md). Salve o handoff em `.ai/handoffs/` e referencie-o em `.ai/INDEX.md` ou `.ai/NEXT_SESSION.md` para o próximo agente encontrar.
+
+### Experimente a transferência local
+
+No exemplo fictício, revise os arquivos listados por `git -C $demo status --short`, incluindo sessões e handoffs novos. Prepare os arquivos do exemplo para commit e confira o diff preparado:
+
+```powershell
+git -C $demo add -- .ai .agents .claude AGENTS.md CLAUDE.md README.md items.csv
+git -C $demo diff --cached
+```
+
+Quando os arquivos estiverem prontos para compartilhar, faça commit e crie um segundo clone. O Git usa a identidade de commit configurada na sua máquina.
+
+```powershell
+git -C $demo commit -m "Registrar contexto do Tiny Inventory"
+$receiver = "$demo-receiver"
+git clone --no-hardlinks $demo $receiver
+git -C $receiver log -1 --oneline
+```
+
+Abra `$receiver` em um chat novo. Peça: “Leia as instruções do projeto, o índice de contexto e o handoff. Qual tarefa está pendente, o que já foi verificado e qual é o próximo passo?” Em projetos reais, prepare para commit apenas os arquivos que pretende compartilhar, incluindo mudanças de código quando fizerem parte da transferência.
+
+## Referência de arquivos e comandos
+
+| Item | Para que serve |
+| --- | --- |
+| `.ai/INDEX.md`, `PROJECT.md`, `CURRENT_STATE.md` | Localizar o contexto, explicar o projeto e resumir o estado atual. |
+| `.ai/TASKS.md`, `NEXT_SESSION.md`, `DECISIONS.md` | Acompanhar tarefas, indicar a próxima ação e registrar decisões que afetam o trabalho futuro. |
+| `.ai/AGENTS.md`, `WORKFLOW.md`, `KNOWN_ISSUES.md` | Explicar como usar o contexto, orientar o ciclo de trabalho e registrar problemas conhecidos. |
+| `.ai/CHANGELOG_AI.md`, `sessions/`, `handoffs/` | Registrar mudanças no contexto, evidências de uma sessão e instruções de retomada. |
+| `scripts/bootstrap-ai-project.ps1` | Criar a estrutura do contexto e as instruções de raiz que estiverem ausentes. |
+| `scripts/install-endsession.ps1` | Instalar os adaptadores opcionais para Codex e Claude Code. |
+| `automations/show-context.ps1` | Mostrar o estado Git e o conteúdo limitado dos quatro arquivos Markdown previstos. |
+| `automations/validate-context.ps1` | Validar a presença e a estrutura básica dos arquivos de contexto. |
+| `automations/start-session.ps1`, `end-session.ps1` | Criar um registro único e anotar os dados de encerramento naquele mesmo registro. |
+| `tests/context-smoke.ps1` | Testar o kit em repositórios Git descartáveis sem acionar clientes de IA. |
+
+## Permissões, compartilhamento e compatibilidade
+
+Os comandos de sessão são acionados explicitamente. Commit e push são ações separadas. Revise `.ai/` antes de compartilhar e mantenha tokens, credenciais, dados privados e transcrições integrais fora dos registros. Nos chats, o acesso a arquivos e ferramentas depende das permissões do cliente. Para inspecionar sem chamar um modelo, use `show-context.ps1`.
+
+A suíte de scripts passou no GitHub Actions com Windows PowerShell 5.1 e PowerShell 7 em Windows e Ubuntu. O teste no Ubuntu inclui a verificação com link simbólico. Em um piloto separado, Claude Code 2.1.132 transferiu a tarefa fictícia via Git para um agente Codex novo. O agente concluiu a tarefa e preservou o CSV. Esses resultados cobrem os scripts e os clientes usados no piloto. Para rodar a suíte a partir da cópia do kit:
+
+```powershell
+& (Join-Path $kit 'tests/context-smoke.ps1')
+```
+
+Veja o [protocolo de sessão](automations/ENDSESSION.md), os [critérios de lançamento](docs/release-checklist.md) e o [guia de contribuição](CONTRIBUTING.md).
 
 ## Origem e licença
 

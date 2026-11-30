@@ -6,7 +6,8 @@
 - [x] Review the export and its new Git history for internal material and secrets before private staging.
 - [x] Create the private staging remote in the intended organization and review repository settings.
 - [ ] Confirm the exact preview commit, its CI result, and the release notes.
-- [ ] Get approval to make the repository public. Recheck repository protections after the visibility change.
+- [x] Get approval to make the repository public.
+- [ ] Recheck repository protections after the visibility change.
 - [ ] Tag `v0.1.0` and publish as a preview with the verified client and platform matrix.
 
 ## Validation notes
