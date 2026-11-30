@@ -29,4 +29,6 @@ Veja o [exemplo fictício](examples/tiny-inventory/README.md) e o [protocolo](au
 
 ## Origem e licença
 
-Criado por **Igor Fernando**, a partir de um fluxo interno da Painner. Licença [BSD Zero Clause](LICENSE).
+Criado por **Igor Fernando Camargos Silva**, a partir de um fluxo desenvolvido na Painner. [GitHub](https://github.com/igufernando) · [LinkedIn](https://www.linkedin.com/in/igorfernandocs/)
+
+Licença [BSD Zero Clause](LICENSE).

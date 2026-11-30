@@ -29,4 +29,6 @@ See the [fictional example](examples/tiny-inventory/README.md) and [the session 
 
 ## Origin and license
 
-Created by **Igor Fernando**, adapted from an internal Painner workflow. Released under the [BSD Zero Clause License](LICENSE).
+Created by **Igor Fernando Camargos Silva**, based on a workflow developed at Painner. [GitHub](https://github.com/igufernando) · [LinkedIn](https://www.linkedin.com/in/igorfernandocs/)
+
+Released under the [BSD Zero Clause License](LICENSE).

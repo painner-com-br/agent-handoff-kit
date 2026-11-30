@@ -1,6 +1,6 @@
 # First preview
 
-- [ ] Approve the repository name and final authorship credit.
+- [x] Confirm the name Agent Handoff Kit and credit Igor Fernando Camargos Silva.
 - [ ] Run the smoke tests from a clean checkout on the advertised platforms.
 - [ ] Run a handoff between two actual clients using the fictional project. Verify the second agent can explain the pending task, evidence and next action from the files alone.
 - [ ] Review the complete export and its new Git history for internal material and secrets.
