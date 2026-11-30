@@ -29,6 +29,13 @@ The commands are invoked explicitly. Starting a chat or closing a window does no
 
 See the [fictional example](examples/tiny-inventory/README.md) and [the session protocol](automations/ENDSESSION.md). Run `./tests/context-smoke.ps1` to test installation, concurrent session creation and repeatable close on a temporary Git project.
 
+## Verified compatibility
+
+- **Script suite:** Windows PowerShell 5.1, PowerShell 7 on Windows, and PowerShell 7 on Ubuntu. The Ubuntu job also checks that the local diagnostic skips symbolic links.
+- **Handoff pilot:** Claude Code 2.1.132 → a fresh Codex agent using a separate clone of the fictional repository. The receiving agent recovered the pending task from Git, completed it and preserved the source CSV.
+
+The smoke suite verifies scripts and templates. The live pilot verifies the handoff in the clients used for that test. See the [release checks](docs/release-checklist.md) for details.
+
 ## Origin and license
 
 Created by **Igor Fernando Camargos Silva**, based on a workflow developed at Painner. [GitHub](https://github.com/igufernando) · [LinkedIn](https://www.linkedin.com/in/igorfernandocs/)

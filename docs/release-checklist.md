@@ -1,10 +1,12 @@
 # First preview
 
 - [x] Confirm the name Agent Handoff Kit and credit Igor Fernando Camargos Silva.
-- [ ] Run the smoke tests from a clean checkout on the advertised platforms.
+- [x] Run the smoke tests in CI on Windows PowerShell 5.1 and PowerShell 7 on Windows and Ubuntu.
 - [x] Run a handoff on the fictional project from Claude Code to a fresh Codex agent. Verify the receiving agent can recover the pending task and evidence from the committed files alone.
 - [x] Review the export and its new Git history for internal material and secrets before private staging.
-- [ ] Create the remote in the intended organization and review repository settings.
+- [x] Create the private staging remote in the intended organization and review repository settings.
+- [ ] Confirm the exact preview commit, its CI result, and the release notes.
+- [ ] Get approval to make the repository public. Recheck repository protections after the visibility change.
 - [ ] Tag `v0.1.0` and publish as a preview with the verified client and platform matrix.
 
 ## Validation notes

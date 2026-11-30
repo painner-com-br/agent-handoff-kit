@@ -29,6 +29,13 @@ O `/startsession` orienta o Claude Code a diagnosticar e parar. As instruções 
 
 Veja o [exemplo fictício](examples/tiny-inventory/README.md) e o [protocolo](automations/ENDSESSION.md). Para testar o kit em um Git temporário, rode `./tests/context-smoke.ps1`.
 
+## Compatibilidade verificada
+
+- **Suíte de scripts:** Windows PowerShell 5.1, PowerShell 7 no Windows e PowerShell 7 no Ubuntu. O teste no Ubuntu também verifica que o diagnóstico local ignora links simbólicos.
+- **Piloto de handoff:** Claude Code 2.1.132 → um agente Codex novo em outro clone do repositório fictício. O agente recuperou a tarefa pelo Git, concluiu a implementação e preservou o CSV original.
+
+A suíte valida os scripts e os templates. O piloto valida o handoff nos clientes usados naquele teste. Veja os [critérios de lançamento](docs/release-checklist.md).
+
 ## Origem e licença
 
 Criado por **Igor Fernando Camargos Silva**, a partir de um fluxo desenvolvido na Painner. [GitHub](https://github.com/igufernando) · [LinkedIn](https://www.linkedin.com/in/igorfernandocs/)
