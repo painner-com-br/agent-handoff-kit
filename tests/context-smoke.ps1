@@ -3,6 +3,7 @@ $base = Split-Path -Parent $PSScriptRoot
 $bootstrap = Join-Path $base 'scripts/bootstrap-ai-project.ps1'
 $install = Join-Path $base 'scripts/install-endsession.ps1'
 $validate = Join-Path $base 'automations/validate-context.ps1'
+$showContext = Join-Path $base 'automations/show-context.ps1'
 $start = Join-Path $base 'automations/start-session.ps1'
 $end = Join-Path $base 'automations/end-session.ps1'
 $temp = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar)
@@ -25,7 +26,14 @@ $jobs = @()
 try {
     git -C $project init --quiet
     Assert-True ($LASTEXITCODE -eq 0) 'Could not initialize fixture.'
-    & $validate -ProjectPath (Join-Path $base 'examples/tiny-inventory')
+    $example = Join-Path $base 'examples/tiny-inventory'
+    & $validate -ProjectPath $example
+    $profile = Get-Content -LiteralPath (Join-Path $example '.ai/PROJECT.md') -Raw -Encoding UTF8
+    Assert-True (-not [string]::IsNullOrWhiteSpace($profile)) 'Example project overview is empty.'
+    $exampleIndex = Get-Content -LiteralPath (Join-Path $example '.ai/INDEX.md') -Raw -Encoding UTF8
+    Assert-True ($exampleIndex -match '\]\(PROJECT\.md\)') 'Example index must link its project overview.'
+    $exampleReport = @(& $showContext -ProjectPath $example) -join "`n"
+    Assert-True ($exampleReport -match '--- \.ai/PROJECT\.md ---') 'Project overview was not in the local report.'
     & $bootstrap -ProjectPath $project -ProjectName Example | Out-Null
     & $validate -ProjectPath $project
     Assert-True (Test-Path -LiteralPath "$project/AGENTS.md") 'Missing AGENTS.md.'
@@ -56,6 +64,18 @@ try {
     git -C $project -c user.name=Fixture -c user.email=fixture@example.invalid commit --quiet --allow-empty -m fixture
     Assert-True ($LASTEXITCODE -eq 0) 'Could not commit fixture.'
     $head = git -C $project rev-parse HEAD
+    $outsideContext = Join-Path $project 'private-data.csv'
+    Set-Content -LiteralPath $outsideContext -Value 'out-of-context-pilot-canary'
+    $dataHash = git -C $project hash-object --no-filters -- $outsideContext
+    Assert-True ($LASTEXITCODE -eq 0) 'Could not hash the unrelated fixture.'
+    $before = @(git --no-optional-locks -C $project status --porcelain) -join "`n"
+    $report = @(& $showContext -ProjectPath $project) -join "`n"
+    $after = @(git --no-optional-locks -C $project status --porcelain) -join "`n"
+    Assert-True ($report -match [regex]::Escape($head)) 'Local report does not identify HEAD.'
+    Assert-True ($report -match '\?\? private-data\.csv') 'Local report does not show untracked changes.'
+    Assert-True ($report -notmatch 'out-of-context-pilot-canary') 'Local report included unrelated file contents.'
+    $afterHash = git -C $project hash-object --no-filters -- $outsideContext
+    Assert-True ($LASTEXITCODE -eq 0 -and $before -ceq $after -and $dataHash -ceq $afterHash) 'Local report modified the checkout.'
     foreach ($agent in @('one', 'two', 'three', 'four')) {
         $jobs += Start-Job -ArgumentList $start, $project, $agent -ScriptBlock {
             param($helper, $path, $name)
@@ -71,6 +91,18 @@ try {
     Set-Content -LiteralPath $index -Value 'Local project index'
     Set-Content -LiteralPath "$project/AGENTS.md" -Value 'Local agent instructions'
     Remove-Item -LiteralPath "$project/.ai/NEXT_SESSION.md"
+    $report = @(& $showContext -ProjectPath $project) -join "`n"
+    Assert-True ($report -match '(?m)--- \.ai/NEXT_SESSION\.md ---\r?\n\[missing\]') 'Local report did not identify missing context.'
+    if ([IO.Path]::DirectorySeparatorChar -ne '\') {
+        $link = Join-Path $project '.ai/NEXT_SESSION.md'
+        $null = New-Item -ItemType SymbolicLink -Path $link -Target $outsideContext
+        $report = @(& $showContext -ProjectPath $project) -join "`n"
+        Assert-True ($report -match '\[skipped: expected a regular file\]' -and $report -notmatch 'out-of-context-pilot-canary') 'Local report followed a symbolic link.'
+        Remove-Item -LiteralPath $link
+    }
+    Set-Content -LiteralPath "$project/.ai/PROJECT.md" -Value (('a' * 16384) + 'tail-canary') -Encoding UTF8
+    $report = @(& $showContext -ProjectPath $project) -join "`n"
+    Assert-True ($report -match '\[truncated at 16 KiB\]' -and $report -notmatch 'tail-canary') 'Local report exceeded its per-file limit.'
     $output = @(& $bootstrap -ProjectPath $project -ProjectName Example -BackupExisting)
     $backup = ($output | Where-Object { $_ -like 'Backup criado:*' }) -replace '^Backup criado: ', ''
     Assert-True (Test-Path -LiteralPath "$backup/INDEX.md") 'Bootstrap did not create backup.'

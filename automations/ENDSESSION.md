@@ -8,7 +8,7 @@ Ative a skill `endsession` pela interface de skills ou referencie-a com `$endses
 
 ## Claude Code
 
-Use `scripts/install-endsession.ps1` para instalar os comandos e a skill compartilhada no projeto. `/startsession` carrega o contexto em modo somente leitura.
+Use `scripts/install-endsession.ps1` para instalar os comandos e a skill compartilhada no projeto. `/startsession` pede um diagnóstico de retomada e mantém a tarefa pendente. As permissões do Claude Code determinam os arquivos acessíveis. Para uma inspeção local sem modelo, use `show-context.ps1`.
 
 ## Fallback universal
 

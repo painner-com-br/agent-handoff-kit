@@ -1,5 +1,7 @@
 # Context
 
+- [Project overview](PROJECT.md)
+
 - [Current state](CURRENT_STATE.md)
 - [Tasks](TASKS.md)
 - [Decisions](DECISIONS.md)
