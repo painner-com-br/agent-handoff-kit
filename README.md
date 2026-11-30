@@ -1,0 +1,32 @@
+# Agent Handoff Kit
+
+[Português](README.pt-BR.md)
+
+Pick up a coding task in a new AI chat using handoff notes committed alongside the code. This kit gives teams a shared Markdown layout, session helpers, and instructions for Codex and Claude Code.
+
+## Quick start
+
+From the kit directory, with Git and PowerShell available, point the installer at an existing local Git project:
+
+```powershell
+$project = Resolve-Path '../my-project'
+./scripts/bootstrap-ai-project.ps1 -ProjectPath $project -ProjectName 'My Project'
+./scripts/install-endsession.ps1 -ProjectPath $project
+./automations/validate-context.ps1 -ProjectPath $project
+```
+
+Review the generated files and replace placeholders with project facts. For a project that already has `.ai/`, see the [installation and upgrade guide](scripts/README.md) before running the bootstrap. Review any existing root `AGENTS.md` or `CLAUDE.md` and link them to the shared context.
+
+## First handoff
+
+1. Open a chat from the project root. In Claude Code, use `/startsession` to load the context. In Codex, ask the agent to read the project instructions and resume from `.ai/NEXT_SESSION.md`.
+2. When pausing a task, use `$endsession` in Codex or `/endsession` in Claude Code. Ask for a handoff when another agent will take over. Review the generated notes.
+3. Commit the context if you want it available in another checkout. Open a fresh chat, ask the next agent to read the handoff and check its reference commit and suggested next action.
+
+The commands are invoked explicitly. Starting a chat or closing a window does not update the notes. Commit and push are separate actions that require an explicit request. Other agents can follow the same Markdown workflow manually when they have access to the project files.
+
+See the [fictional example](examples/tiny-inventory/README.md) and [the session protocol](automations/ENDSESSION.md). Run `./tests/context-smoke.ps1` to test installation, concurrent session creation and repeatable close on a temporary Git project.
+
+## Origin and license
+
+Created by **Igor Fernando**, adapted from an internal Painner workflow. Released under the [BSD Zero Clause License](LICENSE).
