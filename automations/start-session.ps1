@@ -7,8 +7,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'session-path.ps1')
-& (Join-Path $PSScriptRoot 'validate-context.ps1') -ProjectPath $ProjectPath | Out-Null
 $directory = Get-SessionDirectory -ProjectPath $ProjectPath
+& (Join-Path $PSScriptRoot 'validate-context.ps1') -ProjectPath $ProjectPath | Out-Null
 $branch = git -C $ProjectPath branch --show-current
 if ($LASTEXITCODE -ne 0) { throw 'Could not read the Git branch.' }
 if (-not $branch) { $branch = '(detached HEAD)' }

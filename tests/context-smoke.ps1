@@ -23,6 +23,7 @@ function Assert-Rejected([scriptblock]$operation, [string]$pattern) {
 $null = New-Item -ItemType Directory -Path $project
 $backup = $null
 $jobs = @()
+$directoryLinks = @()
 try {
     git -C $project init --quiet
     Assert-True ($LASTEXITCODE -eq 0) 'Could not initialize fixture.'
@@ -64,6 +65,53 @@ try {
     git -C $project -c user.name=Fixture -c user.email=fixture@example.invalid commit --quiet --allow-empty -m fixture
     Assert-True ($LASTEXITCODE -eq 0) 'Could not commit fixture.'
     $head = git -C $project rev-parse HEAD
+    $nested = Join-Path $project 'nested-project'
+    $null = New-Item -ItemType Directory -Path $nested
+    & $bootstrap -ProjectPath $nested -ProjectName Nested | Out-Null
+    Assert-Rejected { & $start -ProjectPath $nested } '*root of a Git working tree*'
+    Assert-True (@(Get-ChildItem -LiteralPath "$nested/.ai/sessions" -Filter '*.md').Count -eq 1) 'Nested start wrote a session.'
+    $nestedSession = Join-Path $nested '.ai/sessions/existing.md'
+    Set-Content -LiteralPath $nestedSession -Value 'Open session'
+    Assert-Rejected { & $end -ProjectPath $nested -SessionFile $nestedSession } '*root of a Git working tree*'
+    Assert-True ((Get-Content -LiteralPath $nestedSession) -ceq 'Open session') 'Nested close changed the session.'
+
+    $outside = Join-Path $project 'outside-selected-project'
+    $linkedProject = Join-Path $project 'linked-project'
+    $null = New-Item -ItemType Directory -Path $outside,$linkedProject
+    $runningOnWindows = [IO.Path]::DirectorySeparatorChar -eq '\'
+    $linkType = if ($runningOnWindows) { 'Junction' } else { 'SymbolicLink' }
+    $adapterLink = Join-Path $linkedProject '.claude'
+    $null = New-Item -ItemType $linkType -Path $adapterLink -Target $outside
+    $directoryLinks += $adapterLink
+    Assert-Rejected { & $install -ProjectPath $linkedProject } '*Linked path is not allowed*'
+    Assert-Rejected { & $install -ProjectPath $linkedProject -Force } '*Linked path is not allowed*'
+    Assert-Rejected { & $install -ProjectPath $linkedProject -Check } '*Linked path is not allowed*'
+    Assert-True (-not (Test-Path -LiteralPath "$outside/commands") -and -not (Test-Path -LiteralPath "$linkedProject/.agents")) 'Installer wrote before checking all targets.'
+
+    $contextLink = Join-Path $linkedProject '.ai'
+    $null = New-Item -ItemType $linkType -Path $contextLink -Target $outside
+    $directoryLinks += $contextLink
+    Assert-Rejected { & $bootstrap -ProjectPath $linkedProject -ProjectName Linked -BackupExisting } '*Linked path is not allowed*'
+    Assert-True (@(Get-ChildItem -LiteralPath $outside -Force).Count -eq 0) 'Bootstrap wrote through a linked context.'
+    Assert-True (-not (Test-Path -LiteralPath "$linkedProject/AGENTS.md")) 'Bootstrap wrote before checking destinations.'
+
+    $backupLink = Join-Path $nested '.ai/other-linked-directory'
+    $null = New-Item -ItemType $linkType -Path $backupLink -Target $outside
+    $directoryLinks += $backupLink
+    Assert-Rejected { & $bootstrap -ProjectPath $nested -ProjectName Nested -BackupExisting } '*Linked path is not allowed*'
+
+    $sentinel = Join-Path $outside 'sentinel.md'
+    Set-Content -LiteralPath $sentinel -Value 'External fixture content'
+    $null = New-Item -ItemType Directory -Path "$nested/.claude/commands"
+    $null = New-Item -ItemType HardLink -Path "$nested/.claude/commands/startsession.md" -Target $sentinel
+    Assert-Rejected { & $install -ProjectPath $nested -Force } '*Linked path is not allowed*'
+    Assert-True ((Get-Content -LiteralPath $sentinel) -ceq 'External fixture content') 'Installer overwrote a hard-linked file.'
+
+    $hardLinkedSession = Join-Path $project '.ai/sessions/linked.md'
+    $null = New-Item -ItemType HardLink -Path $hardLinkedSession -Target $sentinel
+    Assert-Rejected { & $end -ProjectPath $project -SessionFile $hardLinkedSession } '*Linked path is not allowed*'
+    Assert-True ((Get-Content -LiteralPath $sentinel) -ceq 'External fixture content') 'Session close changed a hard-linked file.'
+    Remove-Item -LiteralPath $hardLinkedSession
     $outsideContext = Join-Path $project 'private-data.csv'
     Set-Content -LiteralPath $outsideContext -Value 'out-of-context-pilot-canary'
     $dataHash = git -C $project hash-object --no-filters -- $outsideContext
@@ -106,21 +154,50 @@ try {
     $output = @(& $bootstrap -ProjectPath $project -ProjectName Example -BackupExisting)
     $backup = ($output | Where-Object { $_ -like 'Backup criado:*' }) -replace '^Backup criado: ', ''
     Assert-True (Test-Path -LiteralPath "$backup/INDEX.md") 'Bootstrap did not create backup.'
+    if ($runningOnWindows) {
+        $sections = [Security.AccessControl.AccessControlSections]::Access
+        $backupFile = Join-Path $backup 'INDEX.md'
+        if ($PSVersionTable.PSEdition -eq 'Desktop') {
+            $acl = [IO.Directory]::GetAccessControl($backup, $sections)
+            $fileAcl = [IO.File]::GetAccessControl($backupFile, $sections)
+        } else {
+            $acl = [IO.FileSystemAclExtensions]::GetAccessControl([IO.DirectoryInfo]::new($backup), $sections)
+            $fileAcl = [IO.FileSystemAclExtensions]::GetAccessControl([IO.FileInfo]::new($backupFile), $sections)
+        }
+        $account = [Security.Principal.WindowsIdentity]::GetCurrent()
+        try {
+            $rules = @($acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]))
+            Assert-True ($acl.AreAccessRulesProtected -and $rules.Count -eq 1 -and $rules[0].IdentityReference -eq $account.User) 'Backup ACL grants access beyond the current account.'
+            $fileRules = @($fileAcl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]))
+            Assert-True ($fileRules.Count -eq 1 -and $fileRules[0].IdentityReference -eq $account.User) 'Backup file ACL grants access beyond the current account.'
+        } finally { $account.Dispose() }
+    } elseif ($IsLinux) {
+        Assert-True ((stat -c %a $backup) -ceq '700') 'Backup directory is not private on Linux.'
+    }
     Assert-True ((Get-Content -LiteralPath $index) -eq 'Local project index') 'Bootstrap overwrote index.'
     Assert-True ((Get-Content -LiteralPath "$project/AGENTS.md") -eq 'Local agent instructions') 'Bootstrap overwrote AGENTS.md.'
     & $validate -ProjectPath $project
     Set-Content -LiteralPath "$project/.ai/NEXT_SESSION.md" -Value '   '
     Assert-Rejected { & $validate -ProjectPath $project } '*Empty context file: NEXT_SESSION.md*'
-    Write-Output 'Context smoke tests passed.'
 } finally {
     if ($jobs.Count) { $jobs | Remove-Job -Force }
+    foreach ($link in $directoryLinks) {
+        if (Test-Path -LiteralPath $link) {
+            $item = Get-Item -LiteralPath $link -Force
+            if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                if ($runningOnWindows) { [IO.Directory]::Delete($item.FullName) }
+                else { Remove-Item -LiteralPath $item.FullName -Force }
+            }
+        }
+    }
     foreach ($path in @($project, $backup)) {
         if ($path -and (Test-Path -LiteralPath $path -PathType Container)) {
             $resolved = (Get-Item -LiteralPath $path).FullName
             if ((Split-Path -Parent $resolved) -eq $temp -and
-                (Split-Path -Leaf $resolved) -match '^painner-(smoke-|ai-backup-)[0-9a-f-]+$') {
+                (Split-Path -Leaf $resolved) -match '^painner-(smoke-|ai-backup-)[0-9A-Za-z-]+$') {
                 Remove-Item -LiteralPath $resolved -Recurse -Force
             }
         }
     }
 }
+Write-Output 'Context smoke tests passed.'

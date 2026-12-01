@@ -10,11 +10,12 @@ $directory = Get-SessionDirectory -ProjectPath $ProjectPath
 $file = Get-Item -LiteralPath $SessionFile -Force
 $pathComparison = [StringComparison]::Ordinal
 if ([IO.Path]::DirectorySeparatorChar -eq '\') { $pathComparison = [StringComparison]::OrdinalIgnoreCase }
-if ($file.PSIsContainer -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+if ($file.PSIsContainer -or
     $file.Extension -ne '.md' -or $file.Name -eq 'README.md' -or
     -not [string]::Equals($file.DirectoryName, $directory.FullName, $pathComparison)) {
     throw 'SessionFile must be a regular Markdown session file directly under the project .ai/sessions directory.'
 }
+Assert-AhkUnlinkedItem -Item $file
 
 $commit = Get-SessionGitHead -ProjectPath $ProjectPath
 $stamp = Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz'

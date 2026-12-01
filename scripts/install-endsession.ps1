@@ -7,19 +7,20 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $workspaceRoot = Split-Path -Parent $PSScriptRoot
+. (Join-Path $workspaceRoot 'automations/project-path.ps1')
 $skillSource = Join-Path $workspaceRoot '.agents\skills\endsession\SKILL.md'
 $claudeSource = Join-Path $workspaceRoot '.claude\commands\endsession.md'
 $startSource = Join-Path $workspaceRoot '.claude\commands\startsession.md'
 if (-not (Test-Path $skillSource) -or -not (Test-Path $claudeSource) -or -not (Test-Path $startSource)) { throw 'Protocol source files not found.' }
-if (-not (Test-Path -LiteralPath $ProjectPath -PathType Container)) { throw "Project directory not found: $ProjectPath" }
 if ($Check -and $Force) { throw 'Choose Check or Force.' }
+$project = Get-AhkProjectDirectory -ProjectPath $ProjectPath
 
 $targets = @{
-  (Join-Path $ProjectPath '.agents\skills\endsession\SKILL.md') = $skillSource
-  (Join-Path $ProjectPath '.claude\commands\endsession.md') = $claudeSource
-  (Join-Path $ProjectPath '.claude\commands\startsession.md') = $startSource
+  (Get-AhkChildPath -Root $project -RelativePath '.agents/skills/endsession/SKILL.md') = $skillSource
+  (Get-AhkChildPath -Root $project -RelativePath '.claude/commands/endsession.md') = $claudeSource
+  (Get-AhkChildPath -Root $project -RelativePath '.claude/commands/startsession.md') = $startSource
 }
-$legacy = Join-Path $ProjectPath '.codex/skills/endsession/SKILL.md'
+$legacy = Get-AhkChildPath -Root $project -RelativePath '.codex/skills/endsession/SKILL.md'
 if (Test-Path -LiteralPath $legacy) { $targets[$legacy] = $skillSource }
 $drift = @()
 foreach ($target in ($targets.Keys | Sort-Object)) {

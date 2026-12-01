@@ -97,7 +97,7 @@ $project = (Resolve-Path -LiteralPath (Join-Path $kit '../my-project')).Path
 3. **Validate** to confirm that required files and directories are present and the files are non-empty. Review the records separately for accuracy.
 4. **Review existing root instructions** in `AGENTS.md` and `CLAUDE.md`, if present. Point them to your shared context in `.ai/INDEX.md`.
 
-For a project that already has `.ai/`, review its contents and use the [installation and upgrade guide](scripts/README.md). `-BackupExisting` keeps a local copy and fills missing files. Use `-Force` on the adapter installer only after reviewing the local variants it would replace.
+For a project that already has `.ai/`, review its contents and use the [installation and upgrade guide](scripts/README.md). `-BackupExisting` creates a backup in a private local temporary directory and fills missing files. Installation refuses linked destination paths, including with `-Force`. Review the local variants before invoking `-Force`.
 
 ## 3. Open, record and transfer a task
 
@@ -110,7 +110,7 @@ These steps work in the demo. Set `$project = $demo` to use it.
 
 **Save quota for the handoff.** If your client shows the active model's remaining usage quota, aim to run the closing command at about **10% remaining** and treat **8%** as the latest point to start. Start earlier if the session touched many files or has several decisions and checks to summarize. The quota needed depends on how much you have to record. If you're already low, prioritize the current state, verified results and the next safe action.
 
-For a **manual session**, run these commands in PowerShell. Use this in place of asking an agent to create a separate session note for the same task:
+For a **manual session**, run these commands in PowerShell with `$project` set to the Git checkout root. The helpers verify that root before recording the branch and commit. Use this in place of asking an agent to create a separate session note for the same task:
 
 ```powershell
 $session = & (Join-Path $kit 'automations/start-session.ps1') -ProjectPath $project -Agent 'manual' -Topic 'Inventory display'

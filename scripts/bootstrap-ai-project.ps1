@@ -13,9 +13,10 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$resolvedProject = (Resolve-Path -LiteralPath $ProjectPath).Path
-$aiPath = Join-Path $resolvedProject ".ai"
-$stamp = (Get-Date -Format "yyyyMMdd-HHmmss") + "-" + [Guid]::NewGuid().ToString('N')
+. (Join-Path $PSScriptRoot '../automations/project-path.ps1')
+. (Join-Path $PSScriptRoot 'private-backup.ps1')
+$project = Get-AhkProjectDirectory -ProjectPath $ProjectPath
+$aiPath = Get-AhkChildPath -Root $project -RelativePath '.ai' -Directory
 $standards = 'Consulte os padrões compartilhados da sua equipe, se aplicável.'
 if ($WorkspacePath) { $standards = "Consulte os padrões em $WorkspacePath/standards/." }
 
@@ -23,15 +24,7 @@ if ((Test-Path -LiteralPath $aiPath) -and -not $BackupExisting) {
     throw "O projeto já possui .ai em '$aiPath'. Use -BackupExisting somente após revisar o conteúdo existente."
 }
 
-if (Test-Path -LiteralPath $aiPath) {
-    $backupPath = Join-Path ([IO.Path]::GetTempPath()) "painner-ai-backup-$stamp"
-    Copy-Item -LiteralPath $aiPath -Destination $backupPath -Recurse
-    Write-Output "Backup criado: $backupPath"
-}
-
 $directories = @("architecture", "handoffs", "sessions", "research", "references", "templates")
-New-Item -ItemType Directory -Force -Path $aiPath | Out-Null
-$directories | ForEach-Object { New-Item -ItemType Directory -Force -Path (Join-Path $aiPath $_) | Out-Null }
 
 $content = @{
     "README.md" = @"
@@ -131,34 +124,44 @@ Registre aqui somente decisões específicas do projeto que não pertençam aos 
 "@
 }
 
-foreach ($entry in $content.GetEnumerator()) {
-    $target = Join-Path $aiPath $entry.Key
-    if (-not (Test-Path -LiteralPath $target)) {
-        Set-Content -LiteralPath $target -Value $entry.Value -Encoding utf8
-    }
-}
-
-@("architecture", "handoffs", "sessions", "research", "references", "templates") | ForEach-Object {
-    $readme = Join-Path (Join-Path $aiPath $_) "README.md"
-    if (-not (Test-Path -LiteralPath $readme)) {
-        Set-Content -LiteralPath $readme -Value "# $_`n`nContexto de $ProjectName." -Encoding utf8
-    }
-}
-
 $entries = @{
     'AGENTS.md' = '# AI Workspace' + "`n`n" +
         'Leia .ai/AGENTS.md, .ai/INDEX.md, .ai/CURRENT_STATE.md, .ai/TASKS.md e .ai/NEXT_SESSION.md.'
     'CLAUDE.md' = '# AI Workspace' + "`n`n" +
         'Leia AGENTS.md na raiz e siga o roteiro de contexto em .ai/.'
 }
+
+# Resolve every destination before creating a backup or modifying the project.
+$files = @{}
 foreach ($entry in $entries.GetEnumerator()) {
-    $target = Join-Path $resolvedProject $entry.Key
-    if (-not (Test-Path -LiteralPath $target)) {
-        Set-Content -LiteralPath $target -Value $entry.Value -Encoding utf8
+    $files[(Get-AhkChildPath -Root $project -RelativePath $entry.Key)] = $entry.Value
+}
+foreach ($entry in $content.GetEnumerator()) {
+    $files[(Get-AhkChildPath -Root $project -RelativePath ".ai/$($entry.Key)")] = $entry.Value
+}
+foreach ($directory in $directories) {
+    $files[(Get-AhkChildPath -Root $project -RelativePath ".ai/$directory/README.md")] =
+        "# $directory`n`nContexto de $ProjectName."
+}
+
+$existing = Get-AhkItemIfPresent -Path $aiPath
+if ($existing) {
+    Assert-AhkUnlinkedBackupTree -Directory $existing
+    $backupPath = New-AhkPrivateBackupDirectory
+    foreach ($item in Get-ChildItem -LiteralPath $aiPath -Force) {
+        Copy-Item -LiteralPath $item.FullName -Destination $backupPath -Recurse -Force
+    }
+    Write-Output "Backup criado: $backupPath"
+}
+
+foreach ($entry in $files.GetEnumerator()) {
+    if (-not (Test-Path -LiteralPath $entry.Key)) {
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $entry.Key) | Out-Null
+        Set-Content -LiteralPath $entry.Key -Value $entry.Value -Encoding utf8
     }
 }
 
-& (Join-Path $PSScriptRoot '../automations/validate-context.ps1') -ProjectPath $resolvedProject | Out-Null
+& (Join-Path $PSScriptRoot '../automations/validate-context.ps1') -ProjectPath $project.FullName | Out-Null
 
 Write-Output "Estrutura .ai criada em: $aiPath"
 Write-Output "If AGENTS.md or CLAUDE.md already existed, review their links to the new context."
