@@ -12,6 +12,7 @@
 
 ## Validation notes
 
+- Script test scope: Windows PowerShell 5.1, PowerShell 7 on Windows and Ubuntu Linux, and local PowerShell 7 on Ubuntu via WSL 2. The client integration scope is Claude Code and Codex.
 - The Windows pilot exercised Claude Code 2.1.132, a fresh Codex receiver, Windows PowerShell 5.1 and PowerShell 7. The receiver recovered the handoff in a separate clone and preserved the CSV byte for byte.
 - Claude Code's assisted diagnostic preserved the working tree in the tested cases. It also read a synthetic canary from a CSV in one run despite Markdown instructions to stay within context files. Treat the command as model guidance and apply the client's permission controls for any required file boundary.
 - The local diagnostic is the option for inspecting the four named context files without involving a model. The smoke suite checks HEAD, untracked files, missing context, preservation of the checkout and exclusion of an unrelated CSV's contents.

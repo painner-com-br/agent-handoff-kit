@@ -35,8 +35,10 @@ In the new chat, ask the agent to confirm **what is pending, what was verified, 
 
 ## Requirements
 
+**Validated scope:** Claude Code and Codex. The scripts were tested on Windows and Ubuntu Linux, including Ubuntu on WSL 2. The live handoff between the two clients ran on Windows.
+
 - Git 2.28 or newer for the walkthrough commands.
-- Windows PowerShell 5.1 or PowerShell 7. On macOS or Linux, use `pwsh`.
+- Windows PowerShell 5.1 or PowerShell 7 on Windows. On Linux and WSL 2, use PowerShell 7 (`pwsh`).
 - An existing local Git project for installation. To learn the workflow first, use the fictional example below.
 - Codex or Claude Code if you want the optional agent commands. The PowerShell helpers work independently.
 
@@ -171,7 +173,12 @@ Write-Output "Open this path in a fresh Codex chat: $receiver"
 
 Session commands are explicit. Commit and push are separate actions. Review `.ai/` before sharing it, and keep tokens, credentials, private data and full chat transcripts out of the notes. Commands in an AI chat are governed by that client's file and tool permissions. For inspection without a model, use `show-context.ps1`.
 
-The script suite passed in GitHub Actions on Windows PowerShell 5.1 and PowerShell 7 on Windows and Ubuntu. The Ubuntu job includes a symbolic-link regression test. In a separate pilot, Claude Code 2.1.132 handed off the fictional task to a fresh Codex agent through Git. The receiving agent completed the task and preserved the source CSV. Those results cover the scripts and the clients used in the pilot. Run the suite from the kit clone:
+### Verification
+
+- **Scripts:** The CI matrix covers Windows PowerShell 5.1, PowerShell 7 on Windows and PowerShell 7 on Ubuntu. We also ran the script suite locally on Ubuntu via WSL 2.
+- **Client handoff:** In a live Windows pilot, Claude Code 2.1.132 handed off the fictional task through Git to a fresh Codex agent. The receiving agent completed the task and preserved the source CSV.
+
+To run the script tests from the kit clone:
 
 ```powershell
 & (Join-Path $kit 'tests/context-smoke.ps1')

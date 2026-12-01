@@ -35,8 +35,10 @@ No novo chat, peça ao agente para confirmar **o que está pendente, o que já f
 
 ## Requisitos
 
+**Escopo validado:** Claude Code e Codex. Os scripts foram testados em Windows e Ubuntu Linux, incluindo Ubuntu no WSL 2. O piloto de handoff entre os dois clientes foi realizado no Windows.
+
 - Git 2.28 ou superior para os comandos deste guia.
-- Windows PowerShell 5.1 ou PowerShell 7. No macOS ou Linux, use `pwsh`.
+- Windows PowerShell 5.1 ou PowerShell 7 no Windows. No Linux e no WSL 2, use PowerShell 7 (`pwsh`).
 - Um projeto Git local para instalar o kit. Para aprender o fluxo primeiro, use o exemplo fictício abaixo.
 - Codex ou Claude Code se quiser usar os comandos opcionais de agente. Os scripts PowerShell funcionam de forma independente.
 
@@ -171,7 +173,12 @@ Write-Output "Abra este caminho em um chat novo no Codex: $receiver"
 
 Os comandos de sessão são acionados explicitamente. Commit e push são ações separadas. Revise `.ai/` antes de compartilhar e mantenha tokens, credenciais, dados privados e transcrições integrais fora dos registros. Nos chats, o acesso a arquivos e ferramentas depende das permissões do cliente. Para inspecionar sem chamar um modelo, use `show-context.ps1`.
 
-A suíte de scripts passou no GitHub Actions com Windows PowerShell 5.1 e PowerShell 7 em Windows e Ubuntu. O teste no Ubuntu inclui a verificação com link simbólico. Em um piloto separado, Claude Code 2.1.132 transferiu a tarefa fictícia via Git para um agente Codex novo. O agente concluiu a tarefa e preservou o CSV. Esses resultados cobrem os scripts e os clientes usados no piloto. Para rodar a suíte a partir da cópia do kit:
+### Validação
+
+- **Scripts:** A matriz de CI cobre Windows PowerShell 5.1, PowerShell 7 no Windows e PowerShell 7 no Ubuntu. Também rodamos a suíte localmente no Ubuntu pelo WSL 2.
+- **Handoff entre clientes:** Em um piloto real no Windows, o Claude Code 2.1.132 transferiu a tarefa fictícia pelo Git para um agente Codex novo. O agente concluiu a tarefa e preservou o CSV original.
+
+Para rodar os testes dos scripts a partir da cópia do kit:
 
 ```powershell
 & (Join-Path $kit 'tests/context-smoke.ps1')
