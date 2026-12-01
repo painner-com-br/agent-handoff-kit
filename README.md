@@ -40,6 +40,26 @@ In the new chat, ask the agent to confirm **what is pending, what was verified, 
 - An existing local Git project for installation. To learn the workflow first, use the fictional example below.
 - Codex or Claude Code if you want the optional agent commands. The PowerShell helpers work independently.
 
+### Open the right shell
+
+**Windows:** Open Windows PowerShell 5.1 or PowerShell 7 and start at step 1.
+
+**Linux or WSL 2:** Install Git with your distribution's package manager and [PowerShell 7 for that distribution](https://learn.microsoft.com/en-us/powershell/scripting/install/linux-overview). On Ubuntu or Debian, install Git with `sudo apt update` followed by `sudo apt install git` if needed.
+
+On Windows with WSL, follow the [WSL installation guide](https://learn.microsoft.com/en-us/windows/wsl/install) if needed. Run `wsl --list --verbose` in a Windows terminal to see your distributions, then enter Ubuntu with `wsl -d Ubuntu` (substitute the name shown in the list). Use the tools installed **inside that distribution**. Keep the Git checkouts in the Linux filesystem, for example under `~/projects`. [WSL filesystem guidance](https://learn.microsoft.com/en-us/windows/wsl/filesystems)
+
+From your Linux or WSL shell (Bash):
+
+```bash
+git --version
+pwsh --version
+mkdir -p "$HOME/projects"
+cd "$HOME/projects"
+pwsh
+```
+
+Once PowerShell opens, run step 1 below. For terminal sessions with the agents, follow the [Claude Code installation guide](https://code.claude.com/docs/en/overview#get-started) and the [Codex CLI guide](https://developers.openai.com/codex/cli) for your environment. In WSL, launch the clients from the Linux checkout using the Linux commands `claude` and `codex`.
+
 ## 1. Try the fictional example
 
 Run this block in PowerShell from the directory where you want to keep the kit:
@@ -55,16 +75,17 @@ git -C $demo init --initial-branch=main
 & (Join-Path $kit 'scripts/install-endsession.ps1') -ProjectPath $demo
 & (Join-Path $kit 'automations/validate-context.ps1') -ProjectPath $demo
 & (Join-Path $kit 'automations/show-context.ps1') -ProjectPath $demo
+Write-Output "Open this path in Claude Code: $demo"
 ```
 
-The example comes with `.ai/`, an unsorted CSV and a pending task. The last command prints the Git status and the short recovery context. Before the first commit, `HEAD: unavailable` is expected. Open the copied directory at `$demo` and follow [the example handoff](examples/tiny-inventory/.ai/handoffs/initial-inventory.md). The task is to display **Binder (7), Eraser (2), Notebook (4)** in that order while preserving the source CSV.
+The example comes with `.ai/`, an unsorted CSV and a pending task. Expect `Context structure valid` and `HEAD: unavailable` before the first commit. The last line shows the demo path. Follow [the example handoff](examples/tiny-inventory/.ai/handoffs/initial-inventory.md) to display **Binder (7), Eraser (2), Notebook (4)** in that order while preserving the source CSV. To try the full Claude Code → Codex transfer, continue at [Try the transfer locally](#try-the-transfer-locally).
 
 ## 2. Install in your own project
 
 Keep `$kit` set to the absolute path of your kit clone. Replace the path and display name below with your project details. Run the block in PowerShell:
 
 ```powershell
-$project = (Resolve-Path -LiteralPath '../my-project').Path
+$project = (Resolve-Path -LiteralPath (Join-Path $kit '../my-project')).Path
 & (Join-Path $kit 'scripts/bootstrap-ai-project.ps1') -ProjectPath $project -ProjectName 'My Project'
 & (Join-Path $kit 'scripts/install-endsession.ps1') -ProjectPath $project
 & (Join-Path $kit 'automations/validate-context.ps1') -ProjectPath $project
@@ -107,10 +128,15 @@ The start helper returns the path of a new session record. The end helper append
 
 ### Try the transfer locally
 
-In the fictional demo, review the files in `git -C $demo status --short`, including any new session and handoff. Stage the demo files and inspect the staged diff:
+1. Open the printed `$demo` path in Claude Code. In the CLI, set the working directory to that path before running `claude`. Send `/startsession`, then ask: “Define the expected output and how to verify that the CSV stays unchanged. Leave `show-inventory.ps1` for Codex to implement.”
+2. Send `/endsession` and ask for a handoff under `.ai/handoffs/` with its path in `.ai/NEXT_SESSION.md`. Check that the handoff says what is ready, what remains and how to validate it. This is the point to stop working in the first chat.
+3. In PowerShell, review the files in `git -C $demo status --short`. Stage the demo files and inspect the staged diff. The command also includes `show-inventory.ps1` if it already exists. For a script with a different name, stage it explicitly after review.
 
 ```powershell
 git -C $demo add -- .ai .agents .claude AGENTS.md CLAUDE.md README.md items.csv
+if (Test-Path -LiteralPath (Join-Path $demo 'show-inventory.ps1') -PathType Leaf) {
+    git -C $demo add -- show-inventory.ps1
+}
 git -C $demo diff --cached
 ```
 
@@ -121,9 +147,10 @@ git -C $demo commit -m "Record Tiny Inventory context"
 $receiver = "$demo-receiver"
 git clone --no-hardlinks $demo $receiver
 git -C $receiver log -1 --oneline
+Write-Output "Open this path in a fresh Codex chat: $receiver"
 ```
 
-Open `$receiver` in a fresh agent chat. Ask: “Read the project instructions, the context index and the handoff. Which task is pending, what was verified, and what should happen next?” In a real project, stage only the files you intend to share, including code changes when they are part of the handoff.
+**Switch agents now.** Open the printed `$receiver` path in a fresh Codex chat. Ask: “Read the project instructions, the context index and the handoff. Which task is pending, what was verified, and what should happen next?” Once the answer matches the handoff, ask Codex to carry out the next step. For this demo, verify the alphabetical output and check that `git -C $receiver diff HEAD -- items.csv` prints nothing. In a real project, stage only the files you intend to share, including code changes when they are part of the handoff.
 
 ## File and command reference
 

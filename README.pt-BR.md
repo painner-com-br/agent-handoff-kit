@@ -40,6 +40,26 @@ No novo chat, peça ao agente para confirmar **o que está pendente, o que já f
 - Um projeto Git local para instalar o kit. Para aprender o fluxo primeiro, use o exemplo fictício abaixo.
 - Codex ou Claude Code se quiser usar os comandos opcionais de agente. Os scripts PowerShell funcionam de forma independente.
 
+### Abra o terminal correto
+
+**Windows:** Abra o Windows PowerShell 5.1 ou o PowerShell 7 e comece pela etapa 1.
+
+**Linux ou WSL 2:** Instale o Git pelo gerenciador de pacotes e o [PowerShell 7 para sua distribuição](https://learn.microsoft.com/pt-br/powershell/scripting/install/linux-overview). No Ubuntu ou Debian, se o Git estiver ausente, execute `sudo apt update` e depois `sudo apt install git`.
+
+No Windows com WSL, siga o [guia de instalação do WSL](https://learn.microsoft.com/pt-br/windows/wsl/install) se precisar. Rode `wsl --list --verbose` no terminal do Windows para ver as distribuições e entre no Ubuntu com `wsl -d Ubuntu` (ajuste para o nome da lista). Use as ferramentas instaladas **dentro dessa distribuição**. Guarde as cópias Git no sistema de arquivos Linux, por exemplo em `~/projects`. [Orientação sobre arquivos no WSL](https://learn.microsoft.com/pt-br/windows/wsl/filesystems)
+
+No terminal Linux ou WSL (Bash):
+
+```bash
+git --version
+pwsh --version
+mkdir -p "$HOME/projects"
+cd "$HOME/projects"
+pwsh
+```
+
+Quando o PowerShell abrir, siga a etapa 1 abaixo. Para usar os agentes pelo terminal, siga os guias de instalação do [Claude Code](https://code.claude.com/docs/en/overview#get-started) e do [Codex CLI](https://developers.openai.com/codex/cli) para seu ambiente. No WSL, inicie os clientes na cópia Linux com os comandos `claude` e `codex` daquela distribuição.
+
 ## 1. Experimente com o projeto fictício
 
 No PowerShell, abra a pasta onde quer guardar o kit e execute:
@@ -55,16 +75,17 @@ git -C $demo init --initial-branch=main
 & (Join-Path $kit 'scripts/install-endsession.ps1') -ProjectPath $demo
 & (Join-Path $kit 'automations/validate-context.ps1') -ProjectPath $demo
 & (Join-Path $kit 'automations/show-context.ps1') -ProjectPath $demo
+Write-Output "Abra este caminho no Claude Code: $demo"
 ```
 
-O exemplo já vem com `.ai/`, um CSV fora de ordem e uma tarefa pendente. O último comando mostra o estado do Git e o contexto para retomada. Antes do primeiro commit, a mensagem `HEAD: unavailable` é esperada. Abra a cópia em `$demo` e siga o [handoff do exemplo](examples/tiny-inventory/.ai/handoffs/initial-inventory.md). A tarefa é exibir **Binder (7), Eraser (2), Notebook (4)** nessa ordem, preservando o CSV original.
+O exemplo já vem com `.ai/`, um CSV fora de ordem e uma tarefa pendente. Antes do primeiro commit, espere as mensagens `Context structure valid` e `HEAD: unavailable`. A última linha mostra o caminho da cópia fictícia. Siga o [handoff do exemplo](examples/tiny-inventory/.ai/handoffs/initial-inventory.md) para exibir **Binder (7), Eraser (2), Notebook (4)** nessa ordem, preservando o CSV original. Para testar a transferência completa do Claude Code para o Codex, siga para [Experimente a transferência local](#experimente-a-transferência-local).
 
 ## 2. Instale no seu projeto
 
 Mantenha `$kit` com o caminho absoluto da sua cópia do kit. Substitua o caminho e o nome abaixo pelos dados do seu projeto. Execute no PowerShell:
 
 ```powershell
-$project = (Resolve-Path -LiteralPath '../meu-projeto').Path
+$project = (Resolve-Path -LiteralPath (Join-Path $kit '../meu-projeto')).Path
 & (Join-Path $kit 'scripts/bootstrap-ai-project.ps1') -ProjectPath $project -ProjectName 'Meu Projeto'
 & (Join-Path $kit 'scripts/install-endsession.ps1') -ProjectPath $project
 & (Join-Path $kit 'automations/validate-context.ps1') -ProjectPath $project
@@ -107,10 +128,15 @@ O script de início retorna o caminho de um novo registro. O de encerramento acr
 
 ### Experimente a transferência local
 
-No exemplo fictício, revise os arquivos listados por `git -C $demo status --short`, incluindo sessões e handoffs novos. Prepare os arquivos do exemplo para commit e confira o diff preparado:
+1. Abra o caminho `$demo` mostrado na tela no Claude Code. Se usar o terminal, entre nessa pasta antes de rodar `claude`. Envie `/startsession` e depois peça: “Defina a saída esperada e como conferir que o CSV ficou intacto. Deixe `show-inventory.ps1` para o Codex implementar.”
+2. Envie `/endsession` e peça um handoff em `.ai/handoffs/`, com o caminho registrado em `.ai/NEXT_SESSION.md`. Confira se ele diz o que está pronto, o que falta e como validar. É aqui que termina o trabalho no primeiro chat.
+3. No PowerShell, revise os arquivos listados por `git -C $demo status --short`. Prepare os arquivos do exemplo para commit e confira o diff. O bloco também inclui `show-inventory.ps1` se ele já existir. Se o script tiver outro nome, adicione-o explicitamente depois de revisá-lo.
 
 ```powershell
 git -C $demo add -- .ai .agents .claude AGENTS.md CLAUDE.md README.md items.csv
+if (Test-Path -LiteralPath (Join-Path $demo 'show-inventory.ps1') -PathType Leaf) {
+    git -C $demo add -- show-inventory.ps1
+}
 git -C $demo diff --cached
 ```
 
@@ -121,9 +147,10 @@ git -C $demo commit -m "Registrar contexto do Tiny Inventory"
 $receiver = "$demo-receiver"
 git clone --no-hardlinks $demo $receiver
 git -C $receiver log -1 --oneline
+Write-Output "Abra este caminho em um chat novo no Codex: $receiver"
 ```
 
-Abra `$receiver` em um chat novo. Peça: “Leia as instruções do projeto, o índice de contexto e o handoff. Qual tarefa está pendente, o que já foi verificado e qual é o próximo passo?” Em projetos reais, prepare para commit apenas os arquivos que pretende compartilhar, incluindo mudanças de código quando fizerem parte da transferência.
+**Troque de agente agora.** Abra o caminho `$receiver` mostrado na tela em um chat novo no Codex. Peça: “Leia as instruções do projeto, o índice de contexto e o handoff. Qual tarefa está pendente, o que já foi verificado e qual é o próximo passo?” Se a resposta bater com o handoff, peça ao Codex para executar a próxima etapa. No exemplo, verifique a saída em ordem alfabética e confirme que `git -C $receiver diff HEAD -- items.csv` não imprime diferenças. Em projetos reais, prepare para commit apenas os arquivos que pretende compartilhar, incluindo mudanças de código quando fizerem parte da transferência.
 
 ## Referência de arquivos e comandos
 
