@@ -87,6 +87,8 @@ Para praticar com o exemplo, execute `$project = $demo`.
 3. **Encerre a sessão.** No chat, use `$endsession` no Codex ou `/endsession` no Claude Code após instalar os adaptadores. Peça um handoff se o próximo agente precisar dos detalhes. Revise o Markdown gerado e o diff do Git.
 4. **Transfira pelo Git.** Faça commit dos arquivos revisados e destinados ao compartilhamento. Faça push se a próxima cópia precisar do remoto. Em outro chat, aberto na raiz da cópia de destino, peça ao agente para ler o handoff, conferir o commit de referência e explicar o próximo passo antes de continuar.
 
+**Reserve cota para o handoff.** Se o cliente mostrar a cota restante do modelo em uso, acione o encerramento por volta de **10% restantes** e use **8%** como limite para começar. Antecipe se houver muitos arquivos, decisões ou validações a resumir. A cota necessária depende do volume de informações a registrar. Se já estiver com pouca cota, priorize o estado atual, o que foi validado e o próximo passo seguro.
+
 Para uma **sessão manual**, execute os comandos abaixo no PowerShell. Use este fluxo no lugar de pedir a um agente que crie outra sessão para a mesma tarefa:
 
 ```powershell

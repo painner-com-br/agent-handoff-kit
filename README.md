@@ -87,6 +87,8 @@ These steps work in the demo. Set `$project = $demo` to use it.
 3. **Close the session.** From the agent chat, use `$endsession` in Codex or `/endsession` in Claude Code after installing the adapters. Ask for a handoff if the next agent needs additional detail. Review the Markdown output and the Git diff.
 4. **Transfer through Git.** Commit the reviewed code and context you intend to share. Push only if the next checkout needs the remote. In another chat rooted in the receiving checkout, ask the agent to read the handoff, confirm the reference commit and explain the next action before proceeding.
 
+**Save quota for the handoff.** If your client shows the active model's remaining usage quota, aim to run the closing command at about **10% remaining** and treat **8%** as the latest point to start. Start earlier if the session touched many files or has several decisions and checks to summarize. The quota needed depends on how much you have to record. If you're already low, prioritize the current state, verified results and the next safe action.
+
 For a **manual session**, run these commands in PowerShell. Use this in place of asking an agent to create a separate session note for the same task:
 
 ```powershell

@@ -2,6 +2,10 @@
 
 O comando encerra ou pausa uma sessão e registra o contexto local. Commit e push dependem de solicitação explícita.
 
+## Quando acionar
+
+Se o cliente mostrar a cota restante do modelo em uso, acione o encerramento por volta de **10%** e use **8%** como limite para começar. Antecipe o comando em sessões com muitas mudanças, decisões ou validações. Se a cota já estiver baixa, registre primeiro o estado atual, o que foi validado e o próximo passo seguro.
+
 ## Codex
 
 Ative a skill `endsession` pela interface de skills ou referencie-a com `$endsession`. A skill de projeto fica em `.agents/skills/endsession/SKILL.md`. `/endsession` não é um comando arbitrário nativo garantido no Codex.
